@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledger — Personal Finance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="logo">Ledger<span>.</span></div>
+    <div class="topbar-meta">
+      <div :class="['status-dot', fbReady?'live':'']"></div>
+      <span>{{ fbReady ? 'Firebase synced' : 'Demo mode' }}</span>
+      <span>{{ currentMonthLabel }}</span>
+      <button class="btn btn-outline btn-sm" @click="exportData">Export</button>
+      <button class="btn btn-outline btn-sm" @click="triggerImport">Import</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="nav-label">Views</div>
+      <div v-for="v in views" :key="v.id" :class="['nav-item', view===v.id?'active':'']" @click="view=v.id">
+        <span class="icon">{{ v.icon }}</span>{{ v.label }}
+      </div>
+      <div class="nav-label" style="margin-top:8px">Quick Add</div>
+      <div class="nav-item" @click="openModal('income')"><span class="icon">＋</span>Income</div>
+      <div class="nav-item" @click="openModal('expense')"><span class="icon">－</span>Expense</div>
+      <div class="nav-item" @click="openGoalModal()"><span class="icon">🎯</span>Goal</div>
+      <div class="month-filter">
+        <label>Filter Month</label>
+        <select v-model="filterMonth">
+          <option value="">All Time</option>
+          <option v-for="m in availableMonths" :key="m.value" :value="m.value">{{ m.label }}</option>
+        </select>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+
+      <!-- Dashboard -->
+      <div v-if="view==='dashboard'">
+        <div class="section-head">
+          <h2>Overview</h2>
+          <span class="sub">{{ filterMonth ? currentMonthLabel : 'All time' }}</span>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="kpi-label">Total Income</div>
+            <div class="kpi-value income">{{ fmt(totalIncome) }}</div>
+            <div class="kpi-delta">{{ filteredIncomeTx.length }} transactions</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total Expenses</div>
+            <div class="kpi-value expense">{{ fmt(totalExpense) }}</div>
+            <div class="kpi-delta">{{ filteredExpenseTx.length }} transactions</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Net Balance</div>
+            <div :class="['kpi-value', balance>=0?'income':'expense']">{{ fmt(balance) }}</div>
+            <div class="kpi-delta">{{ balance>=0 ? '▲ Surplus' : '▼ Deficit' }}</div>
+          </div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3>Income vs Expenses — Monthly</h3>
+            <canvas id="barChart"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Expense Breakdown</h3>
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+        <div class="bottom-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Recent Transactions</h3>
+              <button class="btn btn-outline btn-sm" @click="view='transactions'">View All</button>
+            </div>
+            <div class="tx-list">
+              <template v-if="recentTx.length">
+                <div v-for="tx in recentTx" :key="tx.id" class="tx-item">
+                  <div :class="['tx-cat-dot', catClass(tx.category)]">{{ catEmoji(tx.category) }}</div>
+                  <div class="tx-info">
+                    <div class="tx-name">{{ tx.description }}</div>
+                    <div class="tx-meta">{{ tx.category }} · {{ fmtDate(tx.date) }}</div>
+                  </div>
+                  <div :class="['tx-amount', tx.type]">{{ tx.type==='income'?'+':'-' }}{{ fmt(tx.amount) }}</div>
+                </div>
+              </template>
+              <div v-else class="empty"><div class="ei">📭</div><p>No transactions yet.</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Savings Goals</h3>
+              <button class="btn btn-outline btn-sm" @click="openGoalModal()">+ Add</button>
+            </div>
+            <div class="goals-list">
+              <template v-if="goals.length">
+                <div v-for="g in goals" :key="g.id">
+                  <div class="goal-top">
+                    <span class="goal-name">{{ g.name }}</span>
+                    <span style="display:flex;gap:8px;align-items:center">
+                      <span class="goal-pct">{{ goalPct(g) }}%</span>
+                      <button class="goal-del" @click="deleteGoal(g.id)">✕</button>
+                    </span>
+                  </div>
+                  <div class="goal-bar-bg">
+                    <div :class="['goal-bar-fill',goalPct(g)>=100?'done':'']" :style="{width:Math.min(goalPct(g),100)+'%'}"></div>
+                  </div>
+                  <div class="goal-amounts"><span>{{ fmt(g.saved) }} saved</span><span>{{ fmt(g.target) }} goal</span></div>
+                </div>
+              </template>
+              <div v-else class="empty"><div class="ei">🎯</div><p>Set a savings goal.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transactions -->
+      <div v-if="view==='transactions'">
+        <div class="section-head"><h2>Transactions</h2><span class="sub">{{ filteredTx.length }} entries</span></div>
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-primary btn-sm" @click="openModal('income')">+ Income</button>
+          <button class="btn btn-outline btn-sm" @click="openModal('expense')">+ Expense</button>
+          <input v-model="search" placeholder="Search…" style="padding:7px 12px;border-radius:8px;border:1.5px solid var(--paper-3);background:var(--paper-2);font-family:Syne,sans-serif;font-size:.82rem;flex:1;min-width:140px;max-width:260px" />
+        </div>
+        <div class="cat-pills">
+          <div v-for="c in allCategories" :key="c" :class="['cat-pill', catFilter===c?'active':'']" @click="catFilter=catFilter===c?'':c">{{ c }}</div>
+        </div>
+        <div class="card">
+          <div class="tx-list" style="max-height:520px">
+            <template v-if="filteredTx.length">
+              <div v-for="tx in filteredTx" :key="tx.id" class="tx-item">
+                <div :class="['tx-cat-dot', catClass(tx.category)]">{{ catEmoji(tx.category) }}</div>
+                <div class="tx-info">
+                  <div class="tx-name">{{ tx.description }}</div>
+                  <div class="tx-meta">{{ tx.category }} · {{ fmtDate(tx.date) }}</div>
+                </div>
+                <div :class="['tx-amount', tx.type]">{{ tx.type==='income'?'+':'-' }}{{ fmt(tx.amount) }}</div>
+                <button class="tx-del" @click="deleteTx(tx.id)">✕</button>
+              </div>
+            </template>
+            <div v-else class="empty"><div class="ei">🔍</div><p>No transactions found.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics -->
+      <div v-if="view==='analytics'">
+        <div class="section-head"><h2>Analytics</h2><span class="sub">Insights &amp; trends</span></div>
+        <div class="chart-grid" style="grid-template-columns:1fr 1fr">
+          <div class="chart-card"><h3>Monthly Trend (6 Months)</h3><canvas id="lineChart"></canvas></div>
+          <div class="chart-card"><h3>Category Breakdown</h3><canvas id="doughnutChart"></canvas></div>
+        </div>
+        <div class="chart-card"><h3>Savings Rate by Month</h3><canvas id="savingsChart" style="max-height:180px"></canvas></div>
+      </div>
+
+      <!-- Goals -->
+      <div v-if="view==='goals'">
+        <div class="section-head"><h2>Savings Goals</h2><span class="sub">Track your milestones</span></div>
+        <div style="margin-bottom:20px"><button class="btn btn-primary" @click="openGoalModal()">＋ New Goal</button></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px">
+          <div v-for="g in goals" :key="g.id" class="card" style="padding:22px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+              <div>
+                <div style="font-size:1rem;font-weight:700">{{ g.name }}</div>
+                <div style="font-family:'DM Mono',monospace;font-size:.72rem;color:var(--ink-faint);margin-top:3px">Target: {{ fmtDate(g.deadline||new Date().toISOString().slice(0,10)) }}</div>
+              </div>
+              <button class="goal-del" @click="deleteGoal(g.id)" style="opacity:1">✕</button>
+            </div>
+            <div class="goal-bar-bg" style="height:8px;margin-bottom:10px">
+              <div :class="['goal-bar-fill',goalPct(g)>=100?'done':'']" :style="{width:Math.min(goalPct(g),100)+'%',height:'100%'}"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-family:'DM Mono',monospace;font-size:.9rem;font-weight:600">{{ fmt(g.saved) }}</div>
+                <div style="font-family:'DM Mono',monospace;font-size:.7rem;color:var(--ink-faint)">of {{ fmt(g.target) }}</div>
+              </div>
+              <div style="font-family:'DM Mono',monospace;font-size:1.4rem;font-weight:500" :style="{color:goalPct(g)>=100?'var(--green)':'var(--gold)'}">{{ goalPct(g) }}%</div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:8px">
+              <input v-model.number="g._update" type="number" placeholder="Update saved amount…" style="flex:1;padding:7px 10px;border-radius:7px;border:1.5px solid var(--paper-3);background:var(--paper);font-family:'DM Mono',monospace;font-size:.78rem" />
+              <button class="btn btn-outline btn-sm" @click="updateGoalSaved(g)">Save</button>
+            </div>
+          </div>
+          <div v-if="!goals.length" class="card" style="padding:40px;text-align:center;color:var(--ink-faint)">
+            <div style="font-size:2rem;margin-bottom:10px">🎯</div>
+            <p style="font-size:.85rem">No goals yet. Add one to get started!</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Transaction Modal -->
+  <div v-if="showModal" class="modal-overlay" @click.self="showModal=false">
+    <div class="modal">
+      <h2>{{ modalType==='income' ? '💰 Add Income' : '💸 Add Expense' }}</h2>
+      <div class="type-toggle">
+        <button :class="['type-btn', modalType==='income'?'active-income':'']" @click="modalType='income';form.category=incomeCategories[0]">▲ Income</button>
+        <button :class="['type-btn', modalType==='expense'?'active-expense':'']" @click="modalType='expense';form.category=expenseCategories[0]">▼ Expense</button>
+      </div>
+      <div class="form-group"><label>Description</label><input v-model="form.description" placeholder="e.g. Grocery run" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Amount (₹)</label><input v-model.number="form.amount" type="number" min="0" placeholder="0" /></div>
+        <div class="form-group"><label>Date</label><input v-model="form.date" type="date" /></div>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select v-model="form.category">
+          <option v-for="c in (modalType==='income'?incomeCategories:expenseCategories)" :key="c">{{ c }}</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" @click="showModal=false">Cancel</button>
+        <button class="btn btn-primary" @click="saveTx">Add Transaction</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Goal Modal -->
+  <div v-if="showGoalModal" class="modal-overlay" @click.self="showGoalModal=false">
+    <div class="modal">
+      <h2>🎯 New Savings Goal</h2>
+      <div class="form-group"><label>Goal Name</label><input v-model="goalForm.name" placeholder="e.g. Emergency Fund" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Target Amount (₹)</label><input v-model.number="goalForm.target" type="number" min="0" placeholder="50000" /></div>
+        <div class="form-group"><label>Already Saved (₹)</label><input v-model.number="goalForm.saved" type="number" min="0" placeholder="0" /></div>
+      </div>
+      <div class="form-group"><label>Target Date</label><input v-model="goalForm.deadline" type="date" /></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" @click="showGoalModal=false">Cancel</button>
+        <button class="btn btn-primary" @click="saveGoal">Add Goal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div v-if="toast" class="toast">{{ toast }}</div>
+  <input id="fileInput" type="file" accept="application/json" style="display:none" @change="importFromFile" />
+</div>
+
+<script type="module" src="script.js"></script>
+</body>
+</html>
