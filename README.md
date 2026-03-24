@@ -1,58 +1,61 @@
 
 # Ledger — Personal Finance Dashboard
 
-A lightweight, client-side personal finance dashboard built with Vue 3 and Chart.js. This repository contains a responsive UI for tracking income, expenses, and savings goals. The app supports local persistence (so data survives between browser sessions), optional Firebase sync, and import/export for backup/restore.
+Ledger is a single-page personal finance dashboard powered by Vue 3 and Chart.js. It lets you track income, expenses, balances, and savings goals entirely in the browser, with optional Firebase sync if you want a cloud copy. All data stays in `localStorage` by default, so nothing leaves your machine unless you opt in.
 
-**Contents**
-- **Description:** Ledger UI with charts and modals to add and manage transactions and goals.
-- **Files:**
-  - [index.html](index.html) — main app markup and Vue mount point.
-  - [styles.css](styles.css) — all styles extracted and formatted.
-  - [script.js](script.js) — Vue app logic, demo data, Firebase stub, and local persistence.
-  
-**Features**
-- Dashboard with KPIs (income, expenses, balance).
-- Interactive charts: bar, line, pie/doughnut (Chart.js).
-- Transactions view with search, category filters, and quick-add modal.
-- Goals view with progress bars and updates.
-- Local persistence using `localStorage` (data is saved automatically).
-- Import / Export JSON to back up or move data between devices.
-- Optional Firebase sync (anonymous auth) — demo data used when Firebase not configured.
+## Features
+- Responsive dashboard with income, expense, and net balance KPIs.
+- Multiple chart types (bar, line, doughnut, pie, savings-rate) rendered by Chart.js.
+- Transactions workspace with month filter, category pills, search, and quick-add modals.
+- Dedicated savings-goals view with progress bars, inline updates, and completion status.
+- Import/Export flow that saves data as JSON (`ledger-data.json`).
+- Auto-bootstrapping from bundled JSON demo data when `localStorage` is empty.
+- Optional Firebase bootstrap (anonymous auth + Firestore) if you drop in your own credentials.
 
-Getting started
-1. Open the project folder in your editor.
-2. Serve the folder (recommended) or open `index.html` in a browser.
+## Project Structure
+- [index.html](index.html) — root layout, Vue mount point, and modal markup.
+- [styles.css](styles.css) — custom Syne/DM font stack, dashboard layout, and color system.
+- [script.js](script.js) — Vue app, demo datasets, persistence, Chart.js plumbing, Firebase hooks.
+- [ledger-data.json](ledger-data.json) — starter dataset loaded automatically when no local data exists.
+- [year-2025.json](year-2025.json) — extended sample you can import manually for a full year of entries.
 
-Quick local server (recommended):
+## Getting Started
+1. Clone or download this folder.
+2. Serve it over HTTP (recommended) so fetch requests for JSON files succeed.
+3. Visit the served URL in a modern browser.
+
+### Quick Local Server
 ```powershell
 # from project root
 python -m http.server 8000
-# then open http://localhost:8000 in a browser
+# open http://localhost:8000
 ```
+Other static servers (VS Code Live Server, `npx serve`, etc.) work as well.
 
-Local persistence details
-- The app stores transactions and goals in the browser `localStorage` under the key `ledger_data_v1` so entries persist between sessions.
-- On startup the app prefers loading saved local data if present. If no local data exists, it falls back to demo data or Firebase (if configured).
+### Data Flow & Persistence
+- All data lives under the `ledger_data_v1` key in `localStorage`.
+- On load, the app tries (in order): existing `localStorage`, then bundled JSON files (`ledger-data.json`, `data.json`, `sample-2025.json`).
+- As soon as a file loads successfully its contents are persisted to `localStorage`, so you only need to import once per browser.
 
-Import / Export
-- Use the `Export` button in the top bar to download a `ledger-data.json` file containing transactions and goals.
-- Use the `Import` button to load a previously exported JSON file. Imported data replaces the current in-memory dataset and is saved locally.
+### Import / Export
+- `Export` downloads the current transactions + goals as `ledger-data.json`.
+- `Import` accepts a JSON file with `{ transactions: [], goals: [] }`. Imported data replaces the current in-memory dataset and is saved to `localStorage`.
+- You can also inject data via the browser console:
+  ```javascript
+  fetch('ledger-data.json')
+    .then(r => r.json())
+    .then(d => { localStorage.setItem('ledger_data_v1', JSON.stringify(d)); location.reload(); });
+  ```
 
-Resetting local data
-- To clear stored data you can remove the `ledger_data_v1` key from browser storage (DevTools → Application → Local Storage) or run this in the browser console:
+### Clearing Local Data
+Use DevTools → Application → Local Storage and delete `ledger_data_v1`, or run:
 ```javascript
 localStorage.removeItem('ledger_data_v1');
 location.reload();
 ```
 
-Firebase setup (optional)
-- Open `script.js` and replace the `FIREBASE_CONFIG` placeholder with your Firebase project's config.
-- The app uses anonymous auth and reads/writes to `users/{uid}/transactions` and `users/{uid}/goals` when Firebase is available.
-
-Notes for developers
-- `script.js` is an ES module and the app should be served over HTTP (not file://) in many browsers.
-- To modify styles, edit `styles.css`.
-- To change demo data, update the `DEMO_TX` and `DEMO_GOALS` arrays in `script.js`.
-
-License
-This project is provided as-is for learning and prototyping.
+## Tech Stack
+- Vue 3 (Composition API) for state, modals, and computed views.
+- Chart.js 4.4 for visualizations.
+- Vanilla CSS with modern layout primitives (grid/flex) and a custom palette.
+- Optional Firebase (App, Auth, Firestore) loaded from the CDN build.

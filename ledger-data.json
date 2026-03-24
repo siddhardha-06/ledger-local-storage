@@ -1,0 +1,89 @@
+{
+  "transactions": [
+    {"id":"fy-2025-01-01","type":"income","description":"Salary January","amount":75000,"category":"Salary","date":"2025-01-01"},
+    {"id":"fy-2025-01-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-01-02"},
+    {"id":"fy-2025-01-05","type":"expense","description":"Weekly Groceries","amount":4200,"category":"Food","date":"2025-01-05"},
+    {"id":"fy-2025-01-08","type":"expense","description":"Fuel","amount":1200,"category":"Transport","date":"2025-01-08"},
+    {"id":"fy-2025-01-10","type":"expense","description":"Spotify / Netflix subscriptions","amount":499,"category":"Subscriptions","date":"2025-01-10"},
+    {"id":"fy-2025-01-15","type":"expense","description":"Electricity Bill","amount":1800,"category":"Utilities","date":"2025-01-15"},
+    {"id":"fy-2025-01-18","type":"expense","description":"Monthly Insurance","amount":3500,"category":"Insurance","date":"2025-01-18"},
+    {"id":"fy-2025-01-22","type":"expense","description":"Birthday Dinner","amount":3200,"category":"Entertainment","date":"2025-01-22"},
+    {"id":"fy-2025-01-25","type":"expense","description":"Clothing","amount":4200,"category":"Shopping","date":"2025-01-25"},
+
+    {"id":"fy-2025-02-01","type":"income","description":"Salary February","amount":75000,"category":"Salary","date":"2025-02-01"},
+    {"id":"fy-2025-02-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-02-02"},
+    {"id":"fy-2025-02-04","type":"expense","description":"Groceries (week 1)","amount":3800,"category":"Food","date":"2025-02-04"},
+    {"id":"fy-2025-02-09","type":"expense","description":"Auto Repair","amount":4200,"category":"Transport","date":"2025-02-09"},
+    {"id":"fy-2025-02-12","type":"income","description":"Freelance Project A","amount":18000,"category":"Freelance","date":"2025-02-12"},
+    {"id":"fy-2025-02-15","type":"expense","description":"Water and Gas","amount":950,"category":"Utilities","date":"2025-02-15"},
+    {"id":"fy-2025-02-20","type":"expense","description":"Cinema Night","amount":850,"category":"Entertainment","date":"2025-02-20"},
+
+    {"id":"fy-2025-03-01","type":"income","description":"Salary March","amount":75000,"category":"Salary","date":"2025-03-01"},
+    {"id":"fy-2025-03-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-03-02"},
+    {"id":"fy-2025-03-06","type":"expense","description":"Groceries (bulk)","amount":5600,"category":"Food","date":"2025-03-06"},
+    {"id":"fy-2025-03-11","type":"expense","description":"Monthly Gym","amount":1200,"category":"Health","date":"2025-03-11"},
+    {"id":"fy-2025-03-15","type":"expense","description":"Internet Bill","amount":799,"category":"Utilities","date":"2025-03-15"},
+    {"id":"fy-2025-03-20","type":"expense","description":"New Shoes","amount":3200,"category":"Shopping","date":"2025-03-20"},
+    {"id":"fy-2025-03-25","type":"expense","description":"Date Night","amount":1500,"category":"Entertainment","date":"2025-03-25"},
+
+    {"id":"fy-2025-04-01","type":"income","description":"Salary April","amount":75000,"category":"Salary","date":"2025-04-01"},
+    {"id":"fy-2025-04-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-04-02"},
+    {"id":"fy-2025-04-05","type":"expense","description":"Groceries","amount":4100,"category":"Food","date":"2025-04-05"},
+    {"id":"fy-2025-04-10","type":"expense","description":"Taxi Trips","amount":900,"category":"Transport","date":"2025-04-10"},
+    {"id":"fy-2025-04-14","type":"income","description":"Dividend Payout","amount":3200,"category":"Investment","date":"2025-04-14"},
+    {"id":"fy-2025-04-18","type":"expense","description":"Annual Subscription (software)","amount":2400,"category":"Subscriptions","date":"2025-04-18"},
+
+    {"id":"fy-2025-05-01","type":"income","description":"Salary May","amount":75000,"category":"Salary","date":"2025-05-01"},
+    {"id":"fy-2025-05-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-05-02"},
+    {"id":"fy-2025-05-07","type":"expense","description":"Groceries","amount":4500,"category":"Food","date":"2025-05-07"},
+    {"id":"fy-2025-05-12","type":"expense","description":"Doctor Visit","amount":1100,"category":"Health","date":"2025-05-12"},
+    {"id":"fy-2025-05-15","type":"expense","description":"Friend's Wedding Gift","amount":5000,"category":"Shopping","date":"2025-05-15"},
+
+    {"id":"fy-2025-06-01","type":"income","description":"Salary June","amount":75000,"category":"Salary","date":"2025-06-01"},
+    {"id":"fy-2025-06-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-06-02"},
+    {"id":"fy-2025-06-06","type":"expense","description":"Groceries","amount":3900,"category":"Food","date":"2025-06-06"},
+    {"id":"fy-2025-06-09","type":"income","description":"Freelance Project B","amount":24000,"category":"Freelance","date":"2025-06-09"},
+    {"id":"fy-2025-06-18","type":"expense","description":"Weekend Getaway (booking)","amount":12000,"category":"Travel","date":"2025-06-18"},
+
+    {"id":"fy-2025-07-01","type":"income","description":"Salary July","amount":75000,"category":"Salary","date":"2025-07-01"},
+    {"id":"fy-2025-07-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-07-02"},
+    {"id":"fy-2025-07-04","type":"expense","description":"Groceries","amount":4700,"category":"Food","date":"2025-07-04"},
+    {"id":"fy-2025-07-11","type":"expense","description":"Car Fuel","amount":1800,"category":"Transport","date":"2025-07-11"},
+    {"id":"fy-2025-07-20","type":"expense","description":"Concert Tickets","amount":6500,"category":"Entertainment","date":"2025-07-20"},
+
+    {"id":"fy-2025-08-01","type":"income","description":"Salary August","amount":75000,"category":"Salary","date":"2025-08-01"},
+    {"id":"fy-2025-08-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-08-02"},
+    {"id":"fy-2025-08-07","type":"expense","description":"Back-to-school Supplies","amount":8200,"category":"Shopping","date":"2025-08-07"},
+    {"id":"fy-2025-08-14","type":"expense","description":"Domestic Flight (booking)","amount":15000,"category":"Travel","date":"2025-08-14"},
+    {"id":"fy-2025-08-21","type":"expense","description":"Groceries","amount":3600,"category":"Food","date":"2025-08-21"},
+
+    {"id":"fy-2025-09-01","type":"income","description":"Salary September","amount":75000,"category":"Salary","date":"2025-09-01"},
+    {"id":"fy-2025-09-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-09-02"},
+    {"id":"fy-2025-09-06","type":"expense","description":"Groceries","amount":4000,"category":"Food","date":"2025-09-06"},
+    {"id":"fy-2025-09-12","type":"income","description":"Project Milestone Payment","amount":16000,"category":"Business","date":"2025-09-12"},
+    {"id":"fy-2025-09-25","type":"expense","description":"Phone Upgrade","amount":22000,"category":"Shopping","date":"2025-09-25"},
+
+    {"id":"fy-2025-10-01","type":"income","description":"Salary October","amount":75000,"category":"Salary","date":"2025-10-01"},
+    {"id":"fy-2025-10-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-10-02"},
+    {"id":"fy-2025-10-08","type":"expense","description":"Groceries","amount":4200,"category":"Food","date":"2025-10-08"},
+    {"id":"fy-2025-10-18","type":"expense","description":"Car Service","amount":4800,"category":"Transport","date":"2025-10-18"},
+    {"id":"fy-2025-10-29","type":"expense","description":"Festival Shopping","amount":9500,"category":"Shopping","date":"2025-10-29"},
+
+    {"id":"fy-2025-11-01","type":"income","description":"Salary November","amount":75000,"category":"Salary","date":"2025-11-01"},
+    {"id":"fy-2025-11-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-11-02"},
+    {"id":"fy-2025-11-10","type":"expense","description":"Holiday Gifts","amount":12000,"category":"Shopping","date":"2025-11-10"},
+    {"id":"fy-2025-11-15","type":"expense","description":"Groceries","amount":4300,"category":"Food","date":"2025-11-15"},
+    {"id":"fy-2025-11-20","type":"income","description":"Dividend Payout","amount":2800,"category":"Investment","date":"2025-11-20"},
+
+    {"id":"fy-2025-12-01","type":"income","description":"Salary December","amount":75000,"category":"Salary","date":"2025-12-01"},
+    {"id":"fy-2025-12-02","type":"expense","description":"Apartment Rent","amount":22000,"category":"Housing","date":"2025-12-02"},
+    {"id":"fy-2025-12-10","type":"expense","description":"Holiday Travel","amount":45000,"category":"Travel","date":"2025-12-10"},
+    {"id":"fy-2025-12-18","type":"expense","description":"Holiday Groceries","amount":6800,"category":"Food","date":"2025-12-18"},
+    {"id":"fy-2025-12-24","type":"expense","description":"Year-end Party","amount":9200,"category":"Entertainment","date":"2025-12-24"}
+  ],
+  "goals": [
+    {"id":"g-ef","name":"Emergency Fund","target":200000,"saved":65000,"deadline":"2026-12-31"},
+    {"id":"g-vac","name":"Family Vacation","target":100000,"saved":24000,"deadline":"2025-11-30"},
+    {"id":"g-lap","name":"Laptop Replacement","target":120000,"saved":30000,"deadline":"2026-06-30"}
+  ]
+}

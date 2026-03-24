@@ -93,6 +93,27 @@ createApp({
       } catch (e) { console.warn('local load failed', e); return false; }
     };
 
+    // Try loading a local JSON file from the same folder as the project
+    const loadFromLocalFile = async () => {
+      const candidates = ['ledger-data.json','data.json','sample-2025.json'];
+      for (const fn of candidates) {
+        try {
+          const resp = await fetch(fn, { cache: 'no-store' });
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          if (data.transactions) transactions.value = data.transactions;
+          if (data.goals) goals.value = data.goals;
+          if (data.filterMonth) filterMonth.value = data.filterMonth;
+          // persist what we loaded so app behaves consistently
+          saveToLocal();
+          return fn;
+        } catch (e) {
+          // ignore and try next
+        }
+      }
+      return null;
+    };
+
     // Export / Import
     const exportData = () => {
       const data = { transactions: transactions.value, goals: goals.value };
@@ -191,6 +212,27 @@ createApp({
       return new Date(+y,+mo-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
     });
 
+    // Analytics controls
+    const analyticsMode = ref('6m'); // '6m' | 'month' | 'year'
+    const analyticsFilter = ref(''); // 'YYYY-MM' or 'YYYY'
+    const availableYears = computed(()=>{
+      const ys = [...new Set(transactions.value.map(t=>t.date.slice(0,4)))].sort().reverse();
+      return ys;
+    });
+
+    const setAnalyticsMode = (m) => { analyticsMode.value = m; if (m==='6m') analyticsFilter.value=''; };
+
+    const daysInMonth = (yyyymm) => {
+      const [y,mo] = yyyymm.split('-').map(Number);
+      const days = [];
+      const d = new Date(y, mo-1, 1);
+      while (d.getMonth() === mo-1) {
+        days.push(d.toISOString().slice(0,10));
+        d.setDate(d.getDate()+1);
+      }
+      return days;
+    };
+
     // Helpers
     const fmt = n=>'₹'+(n||0).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:0});
     const fmtDate = d=>new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
@@ -237,7 +279,9 @@ createApp({
       Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});
       charts={};
       const tx=transactions.value;
-      const months=last6Months();
+      let months = last6Months();
+      const mode = analyticsMode.value;
+      const af = analyticsFilter.value;
       const baseOpts = {
         responsive:true,maintainAspectRatio:false,
         plugins:{legend:{labels:{font:{family:'Syne',size:11},color:'#5c5c6e'}}},
@@ -247,12 +291,32 @@ createApp({
         }
       };
 
+      // determine months/days based on analytics mode
+      let barLabels = [];
+      let inc = [];
+      let exp = [];
+
+      if (mode==='month' && af) {
+        const days = daysInMonth(af);
+        barLabels = days.map(d=>new Date(d).getDate().toString());
+        inc = days.map(day=>tx.filter(t=>t.type==='income'&&t.date===day).reduce((s,t)=>s+t.amount,0));
+        exp = days.map(day=>tx.filter(t=>t.type==='expense'&&t.date===day).reduce((s,t)=>s+t.amount,0));
+      } else if (mode==='year' && af) {
+        months = Array.from({length:12},(_,i)=> `${af}-${String(i+1).padStart(2,'0')}`);
+        barLabels = months.map(mlabel);
+        inc = months.map(m=>tx.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
+        exp = months.map(m=>tx.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
+      } else {
+        months = last6Months();
+        barLabels = months.map(mlabel);
+        inc = months.map(m=>tx.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
+        exp = months.map(m=>tx.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
+      }
+
       // Bar
       const barEl=document.getElementById('barChart');
       if (barEl) {
-        const inc=months.map(m=>tx.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
-        const exp=months.map(m=>tx.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
-        charts.bar=new Chart(barEl,{type:'bar',data:{labels:months.map(mlabel),datasets:[
+        charts.bar=new Chart(barEl,{type:'bar',data:{labels:barLabels,datasets:[
           {label:'Income',data:inc,backgroundColor:'rgba(58,140,110,.75)',borderRadius:5,borderSkipped:false},
           {label:'Expenses',data:exp,backgroundColor:'rgba(192,74,63,.75)',borderRadius:5,borderSkipped:false}
         ]},options:baseOpts});
@@ -261,7 +325,10 @@ createApp({
       // Pie
       const pieEl=document.getElementById('pieChart');
       if (pieEl) {
-        const scope=filterMonth.value?tx.filter(t=>t.type==='expense'&&t.date.startsWith(filterMonth.value)):tx.filter(t=>t.type==='expense');
+        let scope;
+        if (mode==='month' && af) scope = tx.filter(t=>t.type==='expense'&&t.date.startsWith(af));
+        else if (mode==='year' && af) scope = tx.filter(t=>t.type==='expense'&&t.date.slice(0,4)===af);
+        else scope = tx.filter(t=>t.type==='expense'&&months.includes(t.date.slice(0,7)));
         const cats={};scope.forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);
         const keys=Object.keys(cats);
         charts.pie=new Chart(pieEl,{type:'pie',data:{labels:keys,datasets:[{data:keys.map(k=>cats[k]),backgroundColor:keys.map(k=>PALETTE[k]||'#888'),borderWidth:2,borderColor:'#f4f1ec'}]},
@@ -271,9 +338,7 @@ createApp({
       // Line
       const lineEl=document.getElementById('lineChart');
       if (lineEl) {
-        const inc=months.map(m=>tx.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
-        const exp=months.map(m=>tx.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
-        charts.line=new Chart(lineEl,{type:'line',data:{labels:months.map(mlabel),datasets:[
+        charts.line=new Chart(lineEl,{type:'line',data:{labels:barLabels,datasets:[
           {label:'Income',data:inc,borderColor:'#3a8c6e',backgroundColor:'rgba(58,140,110,.08)',tension:.4,pointRadius:4,fill:true},
           {label:'Expenses',data:exp,borderColor:'#c04a3f',backgroundColor:'rgba(192,74,63,.08)',tension:.4,pointRadius:4,fill:true}
         ]},options:baseOpts});
@@ -282,7 +347,11 @@ createApp({
       // Doughnut
       const dEl=document.getElementById('doughnutChart');
       if (dEl) {
-        const cats={};tx.filter(t=>t.type==='expense').forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);
+        let scope;
+        if (mode==='month' && af) scope = tx.filter(t=>t.type==='expense'&&t.date.startsWith(af));
+        else if (mode==='year' && af) scope = tx.filter(t=>t.type==='expense'&&t.date.slice(0,4)===af);
+        else scope = tx.filter(t=>t.type==='expense');
+        const cats={};scope.forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);
         const keys=Object.keys(cats);
         charts.doughnut=new Chart(dEl,{type:'doughnut',data:{labels:keys,datasets:[{data:keys.map(k=>cats[k]),backgroundColor:keys.map(k=>PALETTE[k]||'#888'),borderWidth:2,borderColor:'#f4f1ec',hoverOffset:6}]},
           options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{font:{family:'Syne',size:11},color:'#5c5c6e',boxWidth:12}}}}});
@@ -291,12 +360,19 @@ createApp({
       // Savings rate
       const sEl=document.getElementById('savingsChart');
       if (sEl) {
-        const rates=months.map(m=>{
-          const inc=tx.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0);
-          const exp=tx.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0);
-          return inc>0?Math.round((inc-exp)/inc*100):0;
+        const seriesLabels = (mode==='month'&&af) ? daysInMonth(af) : months;
+        const rates = seriesLabels.map(m=>{
+          if (mode==='month' && af) {
+            const inc = tx.filter(t=>t.type==='income'&&t.date===m).reduce((s,t)=>s+t.amount,0);
+            const exp = tx.filter(t=>t.type==='expense'&&t.date===m).reduce((s,t)=>s+t.amount,0);
+            return inc>0?Math.round((inc-exp)/inc*100):0;
+          } else {
+            const inc = tx.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0);
+            const exp = tx.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0);
+            return inc>0?Math.round((inc-exp)/inc*100):0;
+          }
         });
-        charts.savings=new Chart(sEl,{type:'bar',data:{labels:months.map(mlabel),datasets:[{label:'Savings Rate %',data:rates,backgroundColor:rates.map(r=>r>=0?'rgba(201,168,76,.8)':'rgba(192,74,63,.75)'),borderRadius:5,borderSkipped:false}]},
+        charts.savings=new Chart(sEl,{type:'bar',data:{labels:seriesLabels.map(l=> mode==='month'&&af ? new Date(l).getDate().toString() : mlabel(l)),datasets:[{label:'Savings Rate %',data:rates,backgroundColor:rates.map(r=>r>=0?'rgba(201,168,76,.8)':'rgba(192,74,63,.75)'),borderRadius:5,borderSkipped:false}]},
           options:{...baseOpts,scales:{x:{grid:{display:false},ticks:{color:'#5c5c6e',font:{family:'DM Mono',size:11}}},y:{grid:{color:'#e4dfd5'},ticks:{color:'#5c5c6e',font:{family:'DM Mono',size:10},callback:v=>v+'%'}}}}});
       }
     };
@@ -305,13 +381,18 @@ createApp({
     watch(filterMonth,()=>nextTick(buildCharts));
 
     onMounted(async ()=>{
-      // prefer local data if present
+      // prefer localStorage; if missing, try loading a JSON file from the project folder
       const hasLocal = loadFromLocal();
       if (hasLocal) {
         showToast('Loaded data from local');
       } else {
-        if (window._fb) initFirebase();
-        else window.addEventListener('firebase-ready',initFirebase,{once:true});
+        const loadedFile = await loadFromLocalFile();
+        if (loadedFile) {
+          showToast(`Loaded ${loadedFile}`);
+        } else {
+          if (window._fb) initFirebase();
+          else window.addEventListener('firebase-ready',initFirebase,{once:true});
+        }
       }
       await nextTick();
       buildCharts();
@@ -320,6 +401,9 @@ createApp({
     // autosave when data changes
     watch(transactions, ()=>saveToLocal(), { deep: true });
     watch(goals, ()=>saveToLocal(), { deep: true });
+    // rebuild charts when analytics controls change
+    watch(analyticsMode, ()=>nextTick(buildCharts));
+    watch(analyticsFilter, ()=>nextTick(buildCharts));
 
     return {
       view,views,transactions,goals,filterMonth,catFilter,search,
@@ -329,7 +413,11 @@ createApp({
       totalIncome,totalExpense,balance,recentTx,
       availableMonths,currentMonthLabel,
       fmt,fmtDate,catEmoji,catClass,goalPct,
-      openModal,openGoalModal,saveTx,deleteTx,saveGoal,deleteGoal,updateGoalSaved
+      openModal,openGoalModal,saveTx,deleteTx,saveGoal,deleteGoal,updateGoalSaved,
+      // persistence & import/export
+      exportData,triggerImport,importFromFile,
+      // analytics controls
+      analyticsMode,analyticsFilter,availableYears,setAnalyticsMode
     };
   }
 }).mount('#app');
